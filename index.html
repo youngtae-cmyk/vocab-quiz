@@ -213,10 +213,14 @@ tbody td{padding:10px 14px;vertical-align:middle}
 <!-- ══ SETUP SCREEN ══ -->
 <div id="screen-setup" class="screen active">
   <div class="card">
-    <div class="card-title">Your Name</div>
-    <div class="name-row">
-      <input class="name-input" id="nameInput" type="text" placeholder="First Last" maxlength="40" autocomplete="off" />
+    <div class="card-title">Sign In</div>
+    <div class="name-row" style="margin-bottom:10px">
+      <input class="name-input" id="nameInput" type="text" placeholder="Full Name (e.g. John Smith)" maxlength="40" autocomplete="off" />
     </div>
+    <div class="name-row">
+      <input class="name-input" id="codeInput" type="text" placeholder="Your code (e.g. EB-4827)" maxlength="10" autocomplete="off" style="font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em" />
+    </div>
+    <div id="verifyStatus" style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:.75rem;min-height:20px;text-align:center"></div>
   </div>
 
   <div class="card">
@@ -236,6 +240,7 @@ tbody td{padding:10px 14px;vertical-align:middle}
     </div>
   </div>
 
+  <button class="start-btn" id="verifyBtn" style="background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);margin-bottom:-10px;font-family:'JetBrains Mono',monospace;font-size:.95rem" onclick="verifyCredentials(true)">Verify Name + Code</button>
   <button class="start-btn" id="startBtn" disabled>Start Quiz</button>
 </div>
 
@@ -325,8 +330,9 @@ const ALL_WORDS = [{"level":1,"word":"Copious","correct":"Abundant","wrong":["Sc
 //  LOCAL STORAGE KEYS
 // ═══════════════════════════════════════════════════════
 const LS_NAME    = 'vq_name';
+const LS_CODE    = 'vq_code';
 const LS_BESTS   = 'vq_bests';    // {1: 87, 3: 92, ...} highest % per level
-const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxLKnu3sl07q_etLVX4XspWteBhy1HY1S9C7MWDWlpmErG5KG5o9MKxeFGEVIWiZKFH/exec';
+const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwpeheHgXnuxRrM20jSXceQW1wI-czpNbUL4-Oo8KQdu4JItrQcx8lhb3nlNBc1CCh2/exec';
 const LS_WEBHOOK = 'vq_webhook';  // kept for compat but not used
 const LS_CACHE   = 'vq_cache';    // local mirror of sheet rows for teacher view
 
@@ -335,6 +341,7 @@ const LS_CACHE   = 'vq_cache';    // local mirror of sheet rows for teacher view
 // ═══════════════════════════════════════════════════════
 const CIRC = 175.9;
 let selLevel = null, timerSec = 10;
+let verified = false;  // true after name+code confirmed
 let questions=[], cur=0, score=0;
 let timerInt=null, timeLeft=0, answered=false;
 let reviewData=[];
@@ -343,15 +350,26 @@ let reviewData=[];
 //  INIT
 // ═══════════════════════════════════════════════════════
 function init() {
-  // restore name
-  const savedName = localStorage.getItem(LS_NAME) || '';
+  // restore name + code
   const ni = document.getElementById('nameInput');
-  ni.value = savedName;
-  ni.addEventListener('input', () => {
-    localStorage.setItem(LS_NAME, ni.value.trim());
+  const ci = document.getElementById('codeInput');
+  ni.value = localStorage.getItem(LS_NAME) || '';
+  ci.value = localStorage.getItem(LS_CODE) || '';
+  ci.addEventListener('input', () => {
+    ci.value = ci.value.toUpperCase();
+    localStorage.setItem(LS_CODE, ci.value.trim());
+    verified = false;
     updateStartBtn();
   });
-
+  ni.addEventListener('input', () => {
+    localStorage.setItem(LS_NAME, ni.value.trim());
+    verified = false;
+    updateStartBtn();
+  });
+  // If name+code already saved, auto-verify on load
+  if (ni.value.trim().length >= 2 && ci.value.trim().length >= 4) {
+    verifyCredentials(false); // silent verify
+  }
   buildLevelCards();
   buildTimerOpts();
   updateStartBtn();
@@ -393,8 +411,50 @@ function selectLevel(l) {
 }
 
 function updateStartBtn() {
+  document.getElementById('startBtn').disabled = !selLevel || !verified;
+}
+
+async function verifyCredentials(showFeedback = true) {
   const name = document.getElementById('nameInput').value.trim();
-  document.getElementById('startBtn').disabled = !selLevel || name.length < 2;
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  const statusEl = document.getElementById('verifyStatus');
+
+  if (name.length < 2 || code.length < 4) {
+    if (showFeedback) {
+      statusEl.textContent = 'Enter your full name and code.';
+      statusEl.style.color = 'var(--muted)';
+    }
+    return;
+  }
+
+  if (showFeedback) {
+    statusEl.textContent = 'Verifying…';
+    statusEl.style.color = 'var(--muted)';
+  }
+
+  try {
+    const params = new URLSearchParams({ action: 'verify', name, code });
+    const res = await fetch(WEBHOOK_URL + '?' + params.toString());
+    const data = await res.json();
+    if (data.status === 'ok') {
+      verified = true;
+      localStorage.setItem(LS_NAME, name);
+      localStorage.setItem(LS_CODE, code);
+      statusEl.textContent = '✓ Verified — select a level to begin';
+      statusEl.style.color = 'var(--green)';
+      updateStartBtn();
+    } else {
+      verified = false;
+      statusEl.textContent = '✗ Name and code do not match. Try again.';
+      statusEl.style.color = 'var(--red)';
+      updateStartBtn();
+    }
+  } catch(e) {
+    verified = false;
+    statusEl.textContent = '✗ Could not reach server. Check internet.';
+    statusEl.style.color = 'var(--red)';
+    updateStartBtn();
+  }
 }
 
 // ═══════════════════════════════════════════════════════
@@ -557,7 +617,8 @@ function sendToSheets(name, level, pct) {
   const status = document.getElementById('saveStatus');
   status.textContent = '⏳ Saving to Google Sheets…';
   status.className = 'save-status';
-  const params = new URLSearchParams({ name, level, pct, ts: new Date().toISOString() });
+  const code = localStorage.getItem(LS_CODE) || '';
+  const params = new URLSearchParams({ action: 'save', name, code, level, pct, ts: new Date().toISOString() });
   const img = new Image();
   img.onerror = img.onload = () => {
     status.textContent = '✓ Saved to Google Sheets';
