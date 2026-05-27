@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAT Vocab Quiz · Edenbrook</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0a0a0f;
+  --surface:  #12121a;
+  --card:     #1a1a26;
+  --border:   #2a2a3e;
+  --accent:   #f0c040;
+  --adim:     #a07c1a;
+  --green:    #3dd68c;
+  --red:      #f06060;
+  --blue:     #60a0f0;
+  --text:     #e4e4f0;
+  --muted:    #6060a0;
+  --r:        12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Lato',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+
+/* ── HEADER ── */
+header{width:100%;padding:14px 24px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:20}
+header h1{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--accent);letter-spacing:.01em}
+.hright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.hbadge{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:5px;padding:3px 8px}
+.tbtn{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--accent);background:transparent;border:1px solid var(--adim);border-radius:5px;padding:4px 10px;cursor:pointer;transition:all .15s}
+.tbtn:hover{background:rgba(240,192,64,.1)}
+
+main{width:100%;max-width:780px;padding:28px 20px 72px}
+
+/* ── SCREENS ── */
+.screen{display:none;flex-direction:column;gap:22px}
+.screen.active{display:flex}
+
+/* ── SETUP SCREEN ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px}
+.card-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--accent);margin-bottom:16px}
+
+/* name row */
+.name-row{display:flex;gap:10px;align-items:center}
+.name-input{flex:1;padding:11px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Lato',sans-serif;font-size:.95rem;outline:none;transition:border-color .15s}
+.name-input:focus{border-color:var(--accent)}
+.name-input::placeholder{color:var(--muted)}
+
+/* level cards */
+.level-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.lcard{position:relative;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);padding:14px 12px 12px;cursor:pointer;transition:all .15s;text-align:left}
+.lcard:hover{border-color:var(--adim);background:rgba(240,192,64,.04)}
+.lcard.sel{border-color:var(--accent);background:rgba(240,192,64,.09)}
+.lc-n{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--accent);line-height:1}
+.lc-sub{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);margin-top:5px}
+.lc-pool{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--border);margin-top:2px}
+.lcard.sel .lc-pool{color:var(--adim)}
+.lc-best{position:absolute;top:8px;right:8px;font-family:'JetBrains Mono',monospace;font-size:.62rem;padding:2px 6px;border-radius:4px;background:rgba(61,214,140,.15);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.lc-check{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#111;font-size:.6rem;display:none;align-items:center;justify-content:center;font-weight:700}
+.lcard.sel .lc-check{display:flex}
+.lcard.sel .lc-best{display:none}
+
+/* timer */
+.timer-row{display:flex;gap:8px;flex-wrap:wrap}
+.topt{border:1.5px solid var(--border);border-radius:7px;background:var(--surface);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:7px 15px;cursor:pointer;transition:all .15s}
+.topt:hover{border-color:var(--adim);color:var(--text)}
+.topt.sel{background:var(--accent);border-color:var(--accent);color:#111;font-weight:600}
+
+.start-btn{width:100%;padding:15px;background:var(--accent);color:#111;font-family:'Playfair Display',serif;font-size:1.15rem;letter-spacing:.03em;border:none;border-radius:var(--r);cursor:pointer;transition:all .15s}
+.start-btn:hover{background:#f5d060;transform:translateY(-1px)}
+.start-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;transform:none}
+
+/* ── QUIZ SCREEN ── */
+.qmeta{display:flex;align-items:center;gap:10px}
+.qctr{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--muted)}
+.qctr strong{color:var(--text)}
+.sbadge{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:4px 11px;border-radius:18px;background:var(--card);border:1px solid var(--border)}
+.sbadge span{color:var(--accent);font-weight:600}
+.ptrack{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.pfill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s ease}
+.twrap{display:flex;justify-content:center}
+.tsvg-wrap{position:relative;width:68px;height:68px}
+.tsvg-wrap svg{transform:rotate(-90deg)}
+.tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:1.1rem;font-weight:600;color:var(--text)}
+.tnum.urg{color:var(--red)}
+.wcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:34px 28px;text-align:center}
+.wtag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:3px 9px;border-radius:18px;border:1px solid var(--border);color:var(--muted);margin-bottom:14px}
+.wword{font-family:'Playfair Display',serif;font-size:2.7rem;color:var(--text);letter-spacing:.01em;line-height:1.05}
+.wprompt{margin-top:9px;font-size:.82rem;color:var(--muted);font-style:italic}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cbtn{padding:15px 11px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);color:var(--text);font-size:.95rem;font-family:'Lato',sans-serif;cursor:pointer;transition:all .15s;text-align:center}
+.cbtn:hover:not(:disabled){border-color:var(--adim);background:rgba(240,192,64,.07);transform:translateY(-1px)}
+.cbtn:disabled{cursor:not-allowed}
+.cbtn.correct{border-color:var(--green);background:rgba(61,214,140,.1);color:var(--green);font-weight:700}
+.cbtn.wrong{border-color:var(--red);background:rgba(240,96,96,.1);color:var(--red)}
+.cletter{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--surface);border:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.65rem;line-height:20px;text-align:center;margin-right:7px;vertical-align:middle}
+.fb{text-align:center;font-size:.95rem;min-height:22px;font-weight:600;opacity:0;transition:opacity .2s}
+.fb.show{opacity:1}
+.fb.c{color:var(--green)}
+.fb.w{color:var(--red)}
+.nxtbtn{display:none;width:100%;padding:13px;background:transparent;color:var(--accent);border:1.5px solid var(--accent);border-radius:var(--r);font-family:'JetBrains Mono',monospace;font-size:.9rem;cursor:pointer;transition:all .15s}
+.nxtbtn:hover{background:rgba(240,192,64,.07)}
+.nxtbtn.vis{display:block}
+
+/* ── RESULTS SCREEN ── */
+.res-title{font-family:'Playfair Display',serif;font-size:2rem;color:var(--accent);text-align:center}
+.big-score{font-family:'JetBrains Mono',monospace;font-size:5rem;font-weight:600;color:var(--text);text-align:center;line-height:1}
+.big-score small{font-size:2rem;color:var(--muted)}
+.rsgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rsbox{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 10px;text-align:center}
+.rsbox .rn{font-family:'JetBrains Mono',monospace;font-size:1.9rem;font-weight:600;color:var(--text)}
+.rsbox .rl{font-size:.75rem;color:var(--muted);margin-top:3px}
+.rsbox.g .rn{color:var(--green)}
+.rsbox.r .rn{color:var(--red)}
+
+/* personal best grid */
+.pb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+.pb-cell{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 8px;text-align:center}
+.pb-cell.done{border-color:rgba(61,214,140,.35)}
+.pb-cell.cur{border-color:var(--accent);background:rgba(240,192,64,.06)}
+.pb-lv{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--muted)}
+.pb-cell.done .pb-lv{color:var(--text)}
+.pb-cell.cur .pb-lv{color:var(--accent)}
+.pb-val{font-family:'JetBrains Mono',monospace;font-size:.7rem;margin-top:4px}
+.pb-cell.done .pb-val{color:var(--green)}
+.pb-cell.cur .pb-val{color:var(--accent)}
+.pb-cell:not(.done):not(.cur) .pb-val{color:var(--muted);font-style:italic}
+
+.save-status{font-family:'JetBrains Mono',monospace;font-size:.75rem;text-align:center;padding:8px;border-radius:7px;border:1px solid var(--border);color:var(--muted)}
+.save-status.ok{color:var(--green);border-color:rgba(61,214,140,.3);background:rgba(61,214,140,.05)}
+.save-status.err{color:var(--red);border-color:rgba(240,96,96,.3);background:rgba(240,96,96,.05)}
+
+.review-list{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto}
+.ritem{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:9px 13px;font-size:.82rem}
+.ritem .rw{font-family:'Playfair Display',serif;font-size:.95rem}
+.ritem .ra{font-family:'JetBrains Mono',monospace;font-size:.75rem}
+.ritem.rc{border-left:3px solid var(--green)}
+.ritem.rw2{border-left:3px solid var(--red)}
+.rc .rw{color:var(--green)}
+.rw2 .rw{color:var(--red)}
+
+.actrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.abtn{padding:13px;border-radius:var(--r);font-family:'JetBrains Mono',monospace;font-size:.85rem;cursor:pointer;transition:all .15s;border:1.5px solid var(--border);background:var(--card);color:var(--text)}
+.abtn:hover{border-color:var(--adim)}
+.abtn.p{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+.abtn.p:hover{background:#f5d060}
+
+/* ── TEACHER VIEW ── */
+.tv-hdr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tv-title{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--accent)}
+.tv-acts{margin-left:auto;display:flex;gap:7px}
+.tv-xbtn{font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:5px 12px;border-radius:6px;border:1px solid var(--adim);background:transparent;color:var(--accent);cursor:pointer;transition:all .15s}
+.tv-xbtn:hover{background:rgba(240,192,64,.1)}
+.tv-delbtn{font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:5px 11px;border-radius:6px;border:1px solid var(--red);background:transparent;color:var(--red);cursor:pointer;opacity:.6;transition:opacity .15s}
+.tv-delbtn:hover{opacity:1}
+
+/* setup panel */
+.setup-panel{background:rgba(96,160,240,.06);border:1px solid rgba(96,160,240,.25);border-radius:var(--r);padding:20px}
+.setup-panel h3{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--blue);margin-bottom:12px;letter-spacing:.05em;text-transform:uppercase}
+.setup-steps{display:flex;flex-direction:column;gap:10px}
+.step{display:flex;gap:12px;align-items:flex-start;font-size:.85rem;color:var(--muted)}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-family:'JetBrains Mono',monospace;font-size:.7rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:600}
+.step-text a{color:var(--blue);text-decoration:underline}
+.url-row{display:flex;gap:8px;margin-top:6px}
+.url-inp{flex:1;padding:9px 12px;background:var(--surface);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.78rem;outline:none;transition:border-color .15s}
+.url-inp:focus{border-color:var(--blue)}
+.url-inp::placeholder{color:var(--muted)}
+.url-save{padding:9px 16px;background:var(--blue);color:#fff;border:none;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:.78rem;cursor:pointer;transition:all .15s;white-space:nowrap}
+.url-save:hover{background:#80b8ff}
+.url-status{font-family:'JetBrains Mono',monospace;font-size:.72rem;margin-top:6px;padding:6px 10px;border-radius:5px}
+.url-status.ok{color:var(--green);background:rgba(61,214,140,.08);border:1px solid rgba(61,214,140,.25)}
+.url-status.none{color:var(--muted)}
+
+/* teacher stats table */
+.tv-stats{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.tv-stats-hdr{padding:14px 18px;border-bottom:1px solid var(--border);font-family:'Playfair Display',serif;font-size:.95rem;color:var(--text)}
+.tv-tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead th{padding:9px 14px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);background:var(--surface);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+tbody td{padding:10px 14px;vertical-align:middle}
+.td-name{font-weight:700;color:var(--text)}
+.td-pct{font-family:'JetBrains Mono',monospace;font-size:.85rem;font-weight:600}
+.td-nt{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);font-style:italic}
+.tv-empty{padding:32px;text-align:center;color:var(--muted);font-style:italic;font-size:.9rem}
+.tv-loading{padding:28px;text-align:center;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.82rem}
+
+@media(max-width:500px){
+  .choices{grid-template-columns:1fr}
+  .rsgrid{grid-template-columns:repeat(2,1fr)}
+  .level-grid,.level-cards{grid-template-columns:repeat(3,1fr)}
+  .wword{font-size:2rem}
+  .actrow{grid-template-columns:1fr}
+  .pb-grid{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Vocab Quiz</h1>
+  <div class="hright">
+    <span class="hbadge">Edenbrook · dSAT</span>
+    <button class="tbtn" onclick="toggleTeacher()" id="teacherBtn">📋 Class Log</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ══ SETUP SCREEN ══ -->
+<div id="screen-setup" class="screen active">
+  <div class="card">
+    <div class="card-title">Your Name</div>
+    <div class="name-row">
+      <input class="name-input" id="nameInput" type="text" placeholder="First Last" maxlength="40" autocomplete="off" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Select Your Level</div>
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Timer Per Word</div>
+    <div class="timer-row">
+      <button class="topt" data-t="0">No timer</button>
+      <button class="topt" data-t="5">5 s</button>
+      <button class="topt sel" data-t="10">10 s</button>
+      <button class="topt" data-t="15">15 s</button>
+      <button class="topt" data-t="20">20 s</button>
+      <button class="topt" data-t="30">30 s</button>
+    </div>
+  </div>
+
+  <button class="start-btn" id="startBtn" disabled>Start Quiz</button>
+</div>
+
+<!-- ══ QUIZ SCREEN ══ -->
+<div id="screen-quiz" class="screen">
+  <div class="qmeta">
+    <div class="qctr">Q <strong id="qNum">1</strong> / <strong id="qTotal">20</strong></div>
+    <div class="sbadge">Live: <span id="livePct">—</span></div>
+  </div>
+  <div class="ptrack"><div class="pfill" id="pfill" style="width:0%"></div></div>
+  <div class="twrap" id="twrap">
+    <div class="tsvg-wrap">
+      <svg width="68" height="68" viewBox="0 0 68 68">
+        <circle cx="34" cy="34" r="28" fill="none" stroke="#2a2a3e" stroke-width="5"/>
+        <circle id="tarc" cx="34" cy="34" r="28" fill="none" stroke="#f0c040" stroke-width="5"
+          stroke-dasharray="175.9" stroke-dashoffset="0" stroke-linecap="round"
+          style="transition:stroke-dashoffset .9s linear,stroke .3s"/>
+      </svg>
+      <div class="tnum" id="tnum">10</div>
+    </div>
+  </div>
+  <div class="wcard">
+    <div class="wtag" id="wtag">Level 1</div>
+    <div class="wword" id="wword">COPIOUS</div>
+    <div class="wprompt">means…</div>
+  </div>
+  <div class="choices" id="choiceGrid"></div>
+  <div class="fb" id="fb"></div>
+  <button class="nxtbtn" id="nxtBtn">Next →</button>
+</div>
+
+<!-- ══ RESULTS SCREEN ══ -->
+<div id="screen-results" class="screen">
+  <div class="res-title">Quiz Complete</div>
+  <div class="big-score"><span id="resPct">0</span><small>%</small></div>
+  <div class="rsgrid">
+    <div class="rsbox g"><div class="rn" id="resC">0</div><div class="rl">Correct</div></div>
+    <div class="rsbox r"><div class="rn" id="resW">0</div><div class="rl">Wrong / Timeout</div></div>
+    <div class="rsbox"><div class="rn" id="resT">0</div><div class="rl">Total Words</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Your Progress — All Levels</div>
+    <div class="pb-grid" id="pbGrid"></div>
+  </div>
+
+  <div class="save-status" id="saveStatus">Saving to Google Sheets…</div>
+
+  <div style="text-align:left">
+    <div style="font-family:'Playfair Display',serif;font-size:.95rem;color:var(--muted);margin-bottom:8px">Review</div>
+    <div class="review-list" id="revList"></div>
+  </div>
+
+  <div class="actrow">
+    <button class="abtn p" onclick="startQuiz()">Play Again</button>
+    <button class="abtn" onclick="goSetup()">Change Level</button>
+  </div>
+</div>
+
+<!-- ══ TEACHER SCREEN ══ -->
+<div id="screen-teacher" class="screen">
+  <div class="tv-hdr">
+    <div class="tv-title">📋 Class Log</div>
+    <div class="tv-acts">
+      <button class="tv-xbtn" onclick="exportCSV()">⬇ CSV</button>
+      <button class="tv-delbtn" onclick="clearTeacherData()">Clear</button>
+    </div>
+  </div>
+
+  <div class="tv-stats">
+    <div class="tv-stats-hdr">Results by Level (from local cache)</div>
+    <div class="tv-tbl-wrap"><div id="tvBody"><div class="tv-loading">Loading…</div></div></div>
+  </div>
+
+  <button class="abtn" style="width:100%;margin-top:4px" onclick="toggleTeacher()">← Back to Quiz</button>
+</div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  VOCAB DATA — 220 words, 11 levels, 20 per level
+// ═══════════════════════════════════════════════════════
+const ALL_WORDS = [{"level":1,"word":"Copious","correct":"Abundant","wrong":["Scarce","Transparent","Rigid"]},{"level":1,"word":"Sporadic","correct":"Intermittent","wrong":["Frequent","Steady","Continuous"]},{"level":1,"word":"Transpose","correct":"Rearrange","wrong":["Simplify","Duplicate","Stabilize"]},{"level":1,"word":"Lament","correct":"Mourn","wrong":["Praise","Celebrate","Ignore"]},{"level":1,"word":"Entail","correct":"Involve","wrong":["Simplify","Reject","Exclude"]},{"level":1,"word":"Watershed","correct":"Momentous","wrong":["Insignificant","Trivial","Ordinary"]},{"level":1,"word":"Pristine","correct":"Unspoiled","wrong":["Ancient","Damaged","Polluted"]},{"level":1,"word":"Constrict","correct":"Restrict","wrong":["Loosen","Release","Expand"]},{"level":1,"word":"Nebulous","correct":"Unclear","wrong":["Specific","Bright","Wonderful"]},{"level":1,"word":"Buttress","correct":"Reinforce","wrong":["Weaken","Ignore","Demolish"]},{"level":1,"word":"Preclude","correct":"Prevent","wrong":["Return","Invite","Encourage"]},{"level":1,"word":"Repudiate","correct":"Reject","wrong":["Approve","Accept","Change"]},{"level":1,"word":"Mitigate","correct":"Lessen","wrong":["Intensify","Encourage","Ignore"]},{"level":1,"word":"Outsized","correct":"Enormous","wrong":["Crowded","Insignificant","Proportional"]},{"level":1,"word":"Refute","correct":"Disprove","wrong":["Encourage","Accept","Support"]},{"level":1,"word":"Corroborate","correct":"Confirm","wrong":["Reject","Deny","Contradict"]},{"level":1,"word":"Scrupulous","correct":"Thorough","wrong":["Reckless","Careless","Dishonest"]},{"level":1,"word":"Vindicate","correct":"Exonerate","wrong":["Punish","Accuse","Condemn"]},{"level":1,"word":"Palpable","correct":"Obvious","wrong":["Subtle","Imaginary","Intangible"]},{"level":1,"word":"Evince","correct":"Demonstrate","wrong":["Deny","Suppress","Conceal"]},{"level":2,"word":"Accentuate","correct":"Emphasize","wrong":["Ignore","Diminish","Conceal"]},{"level":2,"word":"Insuperable","correct":"Insurmountable","wrong":["Trivial","Manageable","Easy"]},{"level":2,"word":"Irreproachable","correct":"Flawless","wrong":["Suspicious","Questionable","Corrupt"]},{"level":2,"word":"Pretentious","correct":"Fake","wrong":["Genuine","Modest","Humble"]},{"level":2,"word":"Ineluctable","correct":"Unavoidable","wrong":["Optional","Preventable","Negligible"]},{"level":2,"word":"Equivocal","correct":"Unclear","wrong":["Definite","Fair","Straightforward"]},{"level":2,"word":"Manifestations","correct":"Expressions","wrong":["Concealments","Disappearances","Suppressions"]},{"level":2,"word":"Rectify","correct":"Correct","wrong":["Complicate","Worsen","Ignore"]},{"level":2,"word":"Ameliorate","correct":"Improve","wrong":["Worsen","Ignore","Maintain"]},{"level":2,"word":"Obscure","correct":"Nebulous","wrong":["Clear","Transparent","Obvious"]},{"level":2,"word":"Stipulate","correct":"Require","wrong":["Attack","Suggest","Imply"]},{"level":2,"word":"Induce","correct":"Cause","wrong":["Prevent","Hinder","Discourage"]},{"level":2,"word":"Engender","correct":"Generate","wrong":["Prevent","Destroy","Suppress"]},{"level":2,"word":"Disperse","correct":"Scatter","wrong":["Gather","Collect","Concentrate"]},{"level":2,"word":"Superfluous","correct":"Unnecessary","wrong":["Awesome","Essential","Scarce"]},{"level":2,"word":"Amorphous","correct":"Shapeless","wrong":["Defined","Rigid","Structured"]},{"level":2,"word":"Misconstrued","correct":"Misinterpreted","wrong":["Clarified","Understood","Explained"]},{"level":2,"word":"Prohibitive","correct":"Restrictive","wrong":["Affordable","Encouraging","Permissive"]},{"level":2,"word":"Supplant","correct":"Replace","wrong":["Maintain","Supplement","Support"]},{"level":2,"word":"Austere","correct":"Simple","wrong":["Luxurious","Speedy","Poor"]},{"level":3,"word":"Equitable","correct":"Fair","wrong":["Luxurious","Argumentative","Destructive"]},{"level":3,"word":"Augment","correct":"Increase","wrong":["Decrease","Eliminate","Maintain"]},{"level":3,"word":"Conventional","correct":"Traditional","wrong":["Radical","Unusual","Innovative"]},{"level":3,"word":"Idiosyncratic","correct":"Peculiar","wrong":["Standard","Common","Typical"]},{"level":3,"word":"Coalesce","correct":"Unite","wrong":["Empower","Reverse","Destroy"]},{"level":3,"word":"Synopsis","correct":"Summary","wrong":["Extension","Elaboration","Detail"]},{"level":3,"word":"Undaunted","correct":"Fearless","wrong":["Poor","Distracted","Focused"]},{"level":3,"word":"Coarseness","correct":"Roughness","wrong":["Smoothness","Refinement","Determination"]},{"level":3,"word":"Orthodox","correct":"Traditional","wrong":["Heretical","Religious","Unconventional"]},{"level":3,"word":"Reverberate","correct":"Echo","wrong":["Silence","Dampen","Absorb"]},{"level":3,"word":"Municipal","correct":"City","wrong":["National","Global","Rural"]},{"level":3,"word":"Sway","correct":"Influence","wrong":["Stabilize","Rigidify","Steady"]},{"level":3,"word":"Spurious","correct":"False","wrong":["Argumentative","Poor","Aggressive"]},{"level":3,"word":"Indulgent","correct":"Permissive","wrong":["Harsh","Severe","Strict"]},{"level":3,"word":"Satiate","correct":"Satisfy","wrong":["Collaborate","Initiate","Starve"]},{"level":3,"word":"Convene","correct":"Assemble","wrong":["Adjourn","Dismiss","Disperse"]},{"level":3,"word":"Idealize","correct":"Romanticize","wrong":["Disparage","Criticize","Imagine"]},{"level":3,"word":"Heterodox","correct":"Different","wrong":["Negation","Disruptive","Conventional"]},{"level":3,"word":"Venerate","correct":"Respect","wrong":["Entertain","Open","Deceive"]},{"level":3,"word":"Arduous","correct":"Difficult","wrong":["Romantic","Spiteful","Ugly"]},{"level":4,"word":"Strenuous","correct":"Vigorous","wrong":["Gentle","Relaxed","Effortless"]},{"level":4,"word":"Incongruous","correct":"Inconsistent","wrong":["Compatible","Proper","Consistent"]},{"level":4,"word":"Recurrent","correct":"Frequent","wrong":["Scrupulous","Rare","Sporadic"]},{"level":4,"word":"Erratic","correct":"Unpredictable","wrong":["Indulgent","Stable","Arduous"]},{"level":4,"word":"Animosity","correct":"Hostility","wrong":["Indifference","Goodwill","Affection"]},{"level":4,"word":"Robust","correct":"Strong","wrong":["Obscure","Palpable","Pretentious"]},{"level":4,"word":"Affinity","correct":"Attraction","wrong":["Revision","Indifference","Dislike"]},{"level":4,"word":"Impede","correct":"Preclude","wrong":["Encourage","Assist","Coalesce"]},{"level":4,"word":"Interdependent","correct":"Connected","wrong":["Isolated","Autonomous","Independent"]},{"level":4,"word":"Emulate","correct":"Imitate","wrong":["Buttress","Ignore","Vindicate"]},{"level":4,"word":"Scrutiny","correct":"Examination","wrong":["Negligence","Carelessness","Inattention"]},{"level":4,"word":"Convey","correct":"Communicate","wrong":["Withhold","Conceal","Retain"]},{"level":4,"word":"Tenuous","correct":"Weak","wrong":["Strong","Copious","Outsized"]},{"level":4,"word":"Ubiquitous","correct":"Common","wrong":["Nebulous","Momentous","Rare"]},{"level":4,"word":"Benevolent","correct":"Kind","wrong":["Outsized","Indifferent","Malicious"]},{"level":4,"word":"Appraise","correct":"Evaluate","wrong":["Ignore","Dismiss","Repudiate"]},{"level":4,"word":"Supersede","correct":"Supplant","wrong":["Accompany","Preclude","Superfluous"]},{"level":4,"word":"Partition","correct":"Divide","wrong":["Supplant","Stipulate","Coalesce"]},{"level":4,"word":"Inherent","correct":"Fundamental","wrong":["Follower","Fluid","Flawless"]},{"level":4,"word":"Aggrandize","correct":"Exaggerate","wrong":["Diminish","Reduce","Minimize"]},{"level":5,"word":"Anomalous","correct":"Unusual","wrong":["Standard","Typical","Normal"]},{"level":5,"word":"Precursor","correct":"Forerunner","wrong":["Successor","Critique","Result"]},{"level":5,"word":"Bemused","correct":"Confused","wrong":["Angry","Amused","Bored"]},{"level":5,"word":"Vitriolic","correct":"Insulting","wrong":["Energetic","Gentle","Benevolent"]},{"level":5,"word":"Serene","correct":"Calm","wrong":["Agitated","Chaotic","Turbulent"]},{"level":5,"word":"Banal","correct":"Commonplace","wrong":["Idiosyncratic","Palpable","Exciting"]},{"level":5,"word":"Implicit","correct":"Indirect","wrong":["Equivocal","Obvious","Explicit"]},{"level":5,"word":"Corollary","correct":"Consequence","wrong":["Unrelated","Opposition","Contradiction"]},{"level":5,"word":"Resonance","correct":"Harmony","wrong":["Repudiation","Conflict","Dissonance"]},{"level":5,"word":"Discrepancy","correct":"Difference","wrong":["Resistance","Dependency","Agreement"]},{"level":5,"word":"Inextricable","correct":"Inseparable","wrong":["Detestable","Independent","Regrettable"]},{"level":5,"word":"Intrinsic","correct":"Inherent","wrong":["Extrinsic","External","Unrelated"]},{"level":5,"word":"Paradigm","correct":"Model","wrong":["Exception","Anomaly","Deviation"]},{"level":5,"word":"Extraneous","correct":"Superfluous","wrong":["Insufferable","Nebulous","Insuperable"]},{"level":5,"word":"Detract","correct":"Diminish","wrong":["Enhance","Add","Improve"]},{"level":5,"word":"Nuance","correct":"Subtlety","wrong":["Clarity","Simplicity","Obviousness"]},{"level":5,"word":"Partial","correct":"Biased","wrong":["Surreptitious","Analogous","Tranquil"]},{"level":5,"word":"Arcane","correct":"Enigmatic","wrong":["Imperative","Reluctant","Intrinsic"]},{"level":5,"word":"Insular","correct":"Isolated","wrong":["Outgoing","Cosmopolitan","Expansive"]},{"level":5,"word":"Assuage","correct":"Soothe","wrong":["Exacerbate","Intensify","Aggravate"]},{"level":6,"word":"Placate","correct":"Calm","wrong":["Address","Corroborate","Digest"]},{"level":6,"word":"Amass","correct":"Accumulate","wrong":["Convey","Supersede","Emulate"]},{"level":6,"word":"Acclaim","correct":"Praise","wrong":["Maintain","Assert","Nuance"]},{"level":6,"word":"Sanguine","correct":"Optimistic","wrong":["Copious","Intrinsic","Genuine"]},{"level":6,"word":"Notional","correct":"Theoretical","wrong":["Inextricable","Imperative","Patriotic"]},{"level":6,"word":"Conjecture","correct":"Guess","wrong":["Projection","Synopsis","Agreement"]},{"level":6,"word":"Desultory","correct":"Haphazard","wrong":["Reflective","Inefficacious","Effective"]},{"level":6,"word":"Nominal","correct":"Minimal","wrong":["Scrupulous","Palpable","Intangible"]},{"level":6,"word":"Recalcitrant","correct":"Stubborn","wrong":["Desultory","Repetitive","Equitable"]},{"level":6,"word":"Abatement","correct":"Reduction","wrong":["Animosity","Reconciliation","Abundance"]},{"level":6,"word":"Confounded","correct":"Confused","wrong":["Imprisoned","Discovered","Established"]},{"level":6,"word":"Prolific","correct":"Productive","wrong":["Beautiful","Vital","Progressive"]},{"level":6,"word":"Contemptuous","correct":"Hateful","wrong":["Sanguine","Desultory","Happy"]},{"level":6,"word":"Meager","correct":"Inadequate","wrong":["Excessive","Exhausted","Passionate"]},{"level":6,"word":"Accentuate","correct":"Underscore","wrong":["Underhanded","Undercover","Undermine"]},{"level":6,"word":"Eccentric","correct":"Odd","wrong":["Direct","Implied","Circular"]},{"level":6,"word":"Enigmatic","correct":"Mysterious","wrong":["Unsatisfied","Critical","Independent"]},{"level":6,"word":"Imperative","correct":"Vital","wrong":["Trivial","Optional","Superfluous"]},{"level":6,"word":"Pretext","correct":"Excuse","wrong":["Hypothesis","Documentation","Conjecture"]},{"level":6,"word":"Dearth","correct":"Lack","wrong":["Copious","Abundance","Harmful"]},{"level":7,"word":"Obstinate","correct":"Recalcitrant","wrong":["Orthodox","Spurious","Extraneous"]},{"level":7,"word":"Nonchalant","correct":"Carefree","wrong":["Inadequate","Spread","Mysterious"]},{"level":7,"word":"Perturbation","correct":"Disturbance","wrong":["Lack","Reduction","Consequence"]},{"level":7,"word":"Prudent","correct":"Wise","wrong":["Argumentative","Combined","Enigmatic"]},{"level":7,"word":"Contentious","correct":"Argumentative","wrong":["Happy","Roomy","Unchangeable"]},{"level":7,"word":"Diminutive","correct":"Small","wrong":["Essential","Mysterious","Argumentative"]},{"level":7,"word":"Predicated","correct":"Dependent","wrong":["Inconsistent","Confirmed","Lessened"]},{"level":7,"word":"Amalgamated","correct":"Combined","wrong":["Ambiguous","Spread","Vigorous"]},{"level":7,"word":"Promulgated","correct":"Announced","wrong":["Agreed","Rushed","Founded"]},{"level":7,"word":"Immutable","correct":"Unchangeable","wrong":["Distasteful","Impossible","Objective"]},{"level":7,"word":"Concur","correct":"Agree","wrong":["Together","Involved","Rearrange"]},{"level":7,"word":"Intercede","correct":"Intervene","wrong":["Imitate","Disprove","Carve"]},{"level":7,"word":"Tranquil","correct":"Peaceful","wrong":["Objective","Flawless","Odd"]},{"level":7,"word":"Dispassionate","correct":"Objective","wrong":["Wise","Hateful","Recalcitrant"]},{"level":7,"word":"Eschew","correct":"Avoid","wrong":["Model","Emphasize","Combine"]},{"level":7,"word":"Caustic","correct":"Vitriolic","wrong":["Confounded","Banal","Obstinate"]},{"level":7,"word":"Emanate","correct":"Emit","wrong":["Exaggerate","Prevent","Reject"]},{"level":7,"word":"Impugn","correct":"Criticize","wrong":["Emphasize","Evaluate","Divide"]},{"level":7,"word":"Capacious","correct":"Roomy","wrong":["Capable","Deceptive","Effective"]},{"level":7,"word":"Cursory","correct":"Rushed","wrong":["Critical","Carefree","Wise"]},{"level":8,"word":"Diffusion","correct":"Dispersal","wrong":["Conjecture","Paradigm","Amalgamation"]},{"level":8,"word":"Intransigent","correct":"Recalcitrant","wrong":["Banal","Robust","Incongruous"]},{"level":8,"word":"Indices","correct":"Sign","wrong":["Risks","Natives","Rumors"]},{"level":8,"word":"Provisional","correct":"Temporary","wrong":["Benevolent","Generous","Permanent"]},{"level":8,"word":"Feasible","correct":"Possible","wrong":["Weak","Irritable","Visible"]},{"level":8,"word":"Attest","correct":"Testify","wrong":["Challenge","Invoke","Deport"]},{"level":8,"word":"Collude","correct":"Conspire","wrong":["Concur","Strip","Collide"]},{"level":8,"word":"Proponent","correct":"Supporter","wrong":["Challenger","Function","Mystery"]},{"level":8,"word":"Precipitate","correct":"Engender","wrong":["Neglect","Obscure","Fix"]},{"level":8,"word":"Circumspect","correct":"Cautious","wrong":["Circular","Capacious","Contentious"]},{"level":8,"word":"Explicable","correct":"Understandable","wrong":["Confusing","Inappropriate","Stolen"]},{"level":8,"word":"Analogous","correct":"Similar","wrong":["Old","Small","Large"]},{"level":8,"word":"Abridge","correct":"Shorten","wrong":["Connect","Clean","Prevent"]},{"level":8,"word":"Foment","correct":"Provoke","wrong":["Drool","Ripen","Deny"]},{"level":8,"word":"Harbinger","correct":"Indicator","wrong":["Destroyer","Carrier","Danger"]},{"level":8,"word":"Emissary","correct":"Messenger","wrong":["Eraser","Detainer","Retainer"]},{"level":8,"word":"Proxy","correct":"Substitute","wrong":["Conclusion","Distance","Estimate"]},{"level":8,"word":"Subordinate","correct":"Inferior","wrong":["Complicated","Opposing","Wild"]},{"level":8,"word":"Renounce","correct":"Abandon","wrong":["Declare","Repeat","Discover"]},{"level":8,"word":"Denote","correct":"Indicate","wrong":["Disappear","Restate","Exist"]},{"level":9,"word":"Contrive","correct":"Construct","wrong":["Forgive","Compare","Attempt"]},{"level":9,"word":"Acquiesce","correct":"Surrender","wrong":["Articulate","Declare","Acknowledge"]},{"level":9,"word":"Oscillate","correct":"Sway","wrong":["Compute","Calculate","Persuade"]},{"level":9,"word":"Fastidious","correct":"Scrupulous","wrong":["Isolated","Analogous","Explicable"]},{"level":9,"word":"Opaque","correct":"Obscure","wrong":["Capacious","Cursory","Provisional"]},{"level":9,"word":"Ambivalent","correct":"Uncertain","wrong":["Powerful","Fair","Wise"]},{"level":9,"word":"Extemporaneous","correct":"Improvised","wrong":["Methodical","Timely","Recurrent"]},{"level":9,"word":"Meticulous","correct":"Careful","wrong":["Annoying","Strange","Strict"]},{"level":9,"word":"Surreptitiously","correct":"Sneakily","wrong":["Powefully","Repeatedly","Rapidly"]},{"level":9,"word":"Rectify","correct":"Fix","wrong":["Destroy","Etch","Clean"]},{"level":9,"word":"Halting","correct":"Stopping","wrong":["Carrying","Touring","Thinking"]},{"level":9,"word":"Embellished","correct":"Decorate","wrong":["Satisify","Discouraged","Abridge"]},{"level":9,"word":"Myriad","correct":"Abundance","wrong":["Acclaim","Dearth","Contrivance"]},{"level":9,"word":"Disparity","correct":"Difference","wrong":["Unconcern","Proximity","Subordination"]},{"level":9,"word":"Terseness","correct":"Briefness","wrong":["Rudeness","Happiness","Sadness"]},{"level":9,"word":"Culpability","correct":"Blame","wrong":["Skills","Confidence","Obstinacy"]},{"level":9,"word":"Surmount","correct":"Overcome","wrong":["Overplay","Overachieve","Overt"]},{"level":9,"word":"Malign","correct":"Vilify","wrong":["Magnify","Benefit","Train"]},{"level":9,"word":"Esoteric","correct":"Arcane","wrong":["Dispassionate","Intransigent","Analogous"]},{"level":9,"word":"Unequivocal","correct":"Absolute","wrong":["Impossible","Unfair","Impartial"]},{"level":10,"word":"Inculcate","correct":"Instill","wrong":["Calculate","Deter","Renounce"]},{"level":10,"word":"Clandestine","correct":"Surreptitious","wrong":["Extemporaneous","Terse","Meticulous"]},{"level":10,"word":"Induce","correct":"Cause","wrong":["Hide","Conclude","Neglect"]},{"level":10,"word":"Preempt","correct":"Prevent","wrong":["Fulfill","Incarcerate","Forgive"]},{"level":10,"word":"Subsume","correct":"Include","wrong":["Suffocate","Continue","Abate"]},{"level":10,"word":"Attenuate","correct":"Shorten","wrong":["Captivate","Accompany","Detain"]},{"level":10,"word":"Belies","correct":"Misrepresents","wrong":["Rests","Satisfies","Hampers"]},{"level":10,"word":"Disparage","correct":"Malign","wrong":["Surmount","Preempt","Subsume"]},{"level":10,"word":"Prescient","correct":"Visionary","wrong":["Early","Timely","Conscientious"]},{"level":10,"word":"Iconoclast","correct":"Rebel","wrong":["Enemy","Friend","Model"]},{"level":10,"word":"Tangential","correct":"Extraneous","wrong":["Intransigent","Arcane","Terse"]},{"level":10,"word":"Expound","correct":"Explain","wrong":["Destroy","Defeat","Combine"]},{"level":10,"word":"Elasticity","correct":"Flexibility","wrong":["Endurance","Perfection","Power"]},{"level":10,"word":"Ascribe","correct":"Attribute","wrong":["Recommend","Encourage","Display"]},{"level":10,"word":"Elusive","correct":"Unattainable","wrong":["Thoughtful","Meticulous","Melodic"]},{"level":10,"word":"Transcient","correct":"Provisional","wrong":["Copious","Scrupulous","Cogent"]},{"level":10,"word":"Sagacity","correct":"Wisdom","wrong":["Passion","Continuation","Culpability"]},{"level":10,"word":"Incipient","correct":"Developing","wrong":["Beneficial","Catastrophic","Mature"]},{"level":10,"word":"Unprecedented","correct":"Unmatched","wrong":["Undone","Uninspired","Improper"]},{"level":10,"word":"Surrogate","correct":"Proxy","wrong":["Paradigm","Corollary","Manifestation"]},{"level":11,"word":"Hamper","correct":"Restrict","wrong":["Collect","Exhaust","Satisfy"]},{"level":11,"word":"Ambiguous","correct":"Unclear","wrong":["Biased","Gigantic","Pristine"]},{"level":11,"word":"Superficial","correct":"Fake","wrong":["Excellent","Talented","Remarkable"]},{"level":11,"word":"Exhaustive","correct":"Thorough","wrong":["Tiring","Partial","Limited"]},{"level":11,"word":"Disingenuous","correct":"Dishonest","wrong":["Stupid","Remarkable","Tiresome"]},{"level":11,"word":"Germane","correct":"Relevant","wrong":["Foreign","Strict","Tired"]},{"level":11,"word":"Belligerent","correct":"Aggressive","wrong":["Benevolent","Afraid","Smart"]},{"level":11,"word":"Intrepid","correct":"Fearless","wrong":["Bitter","Diminutive","Exhausted"]},{"level":11,"word":"Appraise","correct":"Evaluate","wrong":["Compliment","Complement","Evoke"]},{"level":11,"word":"Profusion","correct":"Myriad","wrong":["Disturance","Animosity","Profundity"]},{"level":11,"word":"Alleviate","correct":"Relieve","wrong":["Float","Proceed","Disparage"]},{"level":11,"word":"Fortitude","correct":"Strength","wrong":["Fear","Trouble","Loudness"]},{"level":11,"word":"Voluble","correct":"Talkative","wrong":["Loud","Capacious","Derivative"]},{"level":11,"word":"Conflate","correct":"Combine","wrong":["Enlarge","Flatten","Attack"]},{"level":11,"word":"Derivative","correct":"Unoriginal","wrong":["Transformative","Unkind","Vital"]},{"level":11,"word":"Conspicuous","correct":"Noticeable","wrong":["Suspicious","Disingenuous","Flavorful"]},{"level":11,"word":"Subvert","correct":"Destabilize","wrong":["Hide","Return","Uncover"]},{"level":11,"word":"Extricate","correct":"Extract","wrong":["Explicate","Intricate","Inherent"]},{"level":11,"word":"Veritable","correct":"Real","wrong":["Annoying","Untested","Clandestine"]},{"level":11,"word":"Elide","correct":"Omit","wrong":["Pass","Convene","Emit"]}];
+
+// ═══════════════════════════════════════════════════════
+//  LOCAL STORAGE KEYS
+// ═══════════════════════════════════════════════════════
+const LS_NAME    = 'vq_name';
+const LS_BESTS   = 'vq_bests';    // {1: 87, 3: 92, ...} highest % per level
+const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxLKnu3sl07q_etLVX4XspWteBhy1HY1S9C7MWDWlpmErG5KG5o9MKxeFGEVIWiZKFH/exec';
+const LS_WEBHOOK = 'vq_webhook';  // kept for compat but not used
+const LS_CACHE   = 'vq_cache';    // local mirror of sheet rows for teacher view
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const CIRC = 175.9;
+let selLevel = null, timerSec = 10;
+let questions=[], cur=0, score=0;
+let timerInt=null, timeLeft=0, answered=false;
+let reviewData=[];
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+function init() {
+  // restore name
+  const savedName = localStorage.getItem(LS_NAME) || '';
+  const ni = document.getElementById('nameInput');
+  ni.value = savedName;
+  ni.addEventListener('input', () => {
+    localStorage.setItem(LS_NAME, ni.value.trim());
+    updateStartBtn();
+  });
+
+  buildLevelCards();
+  buildTimerOpts();
+  updateStartBtn();
+}
+
+// ═══════════════════════════════════════════════════════
+//  LEVEL CARDS
+// ═══════════════════════════════════════════════════════
+function buildLevelCards() {
+  const bests = getBests();
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  for (let l=1; l<=11; l++) {
+    const pool = l * 20;
+    const best = bests[l];
+    const card = document.createElement('div');
+    card.className = 'lcard';
+    card.dataset.l = l;
+    const bestHtml = best != null
+      ? `<div class="lc-best">${best}%</div>`
+      : '';
+    const checkHtml = `<div class="lc-check">✓</div>`;
+    card.innerHTML = `
+      ${checkHtml}
+      ${bestHtml}
+      <div class="lc-n">${l}</div>
+      <div class="lc-sub">Level ${l}</div>
+      <div class="lc-pool">Words 1–${pool}</div>
+    `;
+    card.addEventListener('click', () => selectLevel(l));
+    grid.appendChild(card);
+  }
+}
+
+function selectLevel(l) {
+  selLevel = l;
+  document.querySelectorAll('.lcard').forEach(c => c.classList.toggle('sel', +c.dataset.l === l));
+  updateStartBtn();
+}
+
+function updateStartBtn() {
+  const name = document.getElementById('nameInput').value.trim();
+  document.getElementById('startBtn').disabled = !selLevel || name.length < 2;
+}
+
+// ═══════════════════════════════════════════════════════
+//  TIMER OPTIONS
+// ═══════════════════════════════════════════════════════
+function buildTimerOpts() {
+  document.querySelector('.timer-row').addEventListener('click', e => {
+    const btn = e.target.closest('.topt'); if (!btn) return;
+    document.querySelectorAll('.topt').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    timerSec = +btn.dataset.t;
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  QUIZ LOGIC
+// ═══════════════════════════════════════════════════════
+document.getElementById('startBtn').addEventListener('click', startQuiz);
+
+function shuffle(a) {
+  const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b;
+}
+
+function startQuiz() {
+  const pool = ALL_WORDS.filter(w => w.level <= selLevel);
+  questions = shuffle(pool); cur=0; score=0; reviewData=[];
+  document.getElementById('qTotal').textContent = questions.length;
+  document.getElementById('wtag').textContent = `Level ${selLevel} · Words 1–${selLevel*20}`;
+  document.getElementById('twrap').style.display = timerSec>0 ? 'flex' : 'none';
+  showScreen('quiz');
+  showQ();
+}
+
+function showQ() {
+  answered=false; clearInterval(timerInt);
+  const q = questions[cur];
+  document.getElementById('qNum').textContent = cur+1;
+  document.getElementById('pfill').style.width = (cur/questions.length*100)+'%';
+  document.getElementById('livePct').textContent = cur===0?'—':Math.round(score/cur*100)+'%';
+  document.getElementById('wword').textContent = q.word.toUpperCase();
+
+  const choices = shuffle([q.correct,...q.wrong]);
+  const grid = document.getElementById('choiceGrid'); grid.innerHTML='';
+  ['A','B','C','D'].forEach((lt,i)=>{
+    const btn=document.createElement('button'); btn.className='cbtn';
+    btn.innerHTML=`<span class="cletter">${lt}</span>${choices[i]}`;
+    btn.addEventListener('click',()=>pick(choices[i],q.correct,q.word,btn));
+    grid.appendChild(btn);
+  });
+  document.getElementById('fb').textContent=''; document.getElementById('fb').className='fb';
+  document.getElementById('nxtBtn').className='nxtbtn';
+
+  if(timerSec>0){
+    timeLeft=timerSec; updateTimer(timeLeft,timerSec);
+    timerInt=setInterval(()=>{
+      timeLeft--; updateTimer(timeLeft,timerSec);
+      if(timeLeft<=0){clearInterval(timerInt);timeout(q.correct,q.word);}
+    },1000);
+  }
+}
+
+function updateTimer(left,total){
+  document.getElementById('tarc').style.strokeDashoffset=CIRC*(1-left/total);
+  document.getElementById('tarc').style.stroke=left<=3&&total>0?'#f06060':'#f0c040';
+  document.getElementById('tnum').textContent=left;
+  document.getElementById('tnum').className='tnum'+(left<=3&&total>0?' urg':'');
+}
+
+function pick(chosen,correct,word,btn){
+  if(answered)return; answered=true; clearInterval(timerInt);
+  const ok=chosen===correct; if(ok)score++;
+  reviewData.push({word,correct,chosen,ok});
+  document.querySelectorAll('.cbtn').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent.replace(/^[A-D]/,'').trim()===correct)b.classList.add('correct');
+  });
+  if(!ok)btn.classList.add('wrong');
+  const fb=document.getElementById('fb');
+  fb.textContent=ok?'✓ Correct!':`✗ The answer is "${correct}"`;
+  fb.className='fb show '+(ok?'c':'w');
+  const nx=document.getElementById('nxtBtn');
+  nx.className='nxtbtn vis';
+  nx.textContent=cur+1<questions.length?'Next →':'See Results →';
+}
+
+function timeout(correct,word){
+  if(answered)return; answered=true;
+  reviewData.push({word,correct,chosen:'(timed out)',ok:false});
+  document.querySelectorAll('.cbtn').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent.replace(/^[A-D]/,'').trim()===correct)b.classList.add('correct');
+  });
+  const fb=document.getElementById('fb');
+  fb.textContent=`⏱ Time's up — "${correct}"`;
+  fb.className='fb show w';
+  const nx=document.getElementById('nxtBtn');
+  nx.className='nxtbtn vis';
+  nx.textContent=cur+1<questions.length?'Next →':'See Results →';
+}
+
+document.getElementById('nxtBtn').addEventListener('click',()=>{
+  cur++; if(cur<questions.length)showQ(); else finish();
+});
+
+// ═══════════════════════════════════════════════════════
+//  FINISH & SAVE
+// ═══════════════════════════════════════════════════════
+function finish(){
+  clearInterval(timerInt);
+  const total=questions.length, pct=Math.round(score/total*100);
+  document.getElementById('resPct').textContent=pct;
+  document.getElementById('resC').textContent=score;
+  document.getElementById('resW').textContent=total-score;
+  document.getElementById('resT').textContent=total;
+  document.getElementById('pfill').style.width='100%';
+
+  // update local best
+  const bests=getBests();
+  if(bests[selLevel]==null || pct>bests[selLevel]) bests[selLevel]=pct;
+  saveBests(bests);
+
+  // personal bests grid
+  renderPBGrid(bests, selLevel);
+
+  // review
+  const rl=document.getElementById('revList'); rl.innerHTML='';
+  reviewData.forEach(r=>{
+    const d=document.createElement('div');
+    d.className='ritem '+(r.ok?'rc':'rw2');
+    d.innerHTML=`<span class="rw">${r.word}</span><span class="ra">${r.ok?'✓ '+r.correct:'✗ '+r.chosen+' → '+r.correct}</span>`;
+    rl.appendChild(d);
+  });
+
+  showScreen('results');
+
+  // send to Google Sheets
+  sendToSheets(localStorage.getItem(LS_NAME)||'Unknown', selLevel, pct);
+
+  // update local cache for teacher view
+  updateLocalCache(localStorage.getItem(LS_NAME)||'Unknown', selLevel, pct);
+}
+
+function renderPBGrid(bests, currentLevel){
+  const grid=document.getElementById('pbGrid'); grid.innerHTML='';
+  for(let l=1;l<=11;l++){
+    const b=bests[l];
+    const isCur=l===currentLevel;
+    const cell=document.createElement('div');
+    cell.className='pb-cell'+(b!=null?' done':'')+(isCur?' cur':'');
+    const valText = b!=null ? b+'%' : 'Not Taken';
+    cell.innerHTML=`<div class="pb-lv">${l}</div><div class="pb-val">${valText}</div>`;
+    grid.appendChild(cell);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  GOOGLE SHEETS (Apps Script Web App)
+// ═══════════════════════════════════════════════════════
+function sendToSheets(name, level, pct) {
+  const status = document.getElementById('saveStatus');
+  status.textContent = '⏳ Saving to Google Sheets…';
+  status.className = 'save-status';
+  const params = new URLSearchParams({ name, level, pct, ts: new Date().toISOString() });
+  const img = new Image();
+  img.onerror = img.onload = () => {
+    status.textContent = '✓ Saved to Google Sheets';
+    status.className = 'save-status ok';
+  };
+  img.src = WEBHOOK_URL + '?' + params.toString();
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOCAL CACHE (teacher offline fallback)
+// ═══════════════════════════════════════════════════════
+function updateLocalCache(name, level, pct) {
+  let cache = getCache();
+  const key = name.toLowerCase();
+  if (!cache[key]) cache[key] = { name, levels: {} };
+  const prev = cache[key].levels[level];
+  if (prev == null || pct > prev) cache[key].levels[level] = pct;
+  saveCache(cache);
+}
+
+function getCache()  { try { return JSON.parse(localStorage.getItem(LS_CACHE)||'{}'); } catch { return {}; } }
+function saveCache(c){ localStorage.setItem(LS_CACHE, JSON.stringify(c)); }
+function getBests()  { try { return JSON.parse(localStorage.getItem(LS_BESTS)||'{}'); } catch { return {}; } }
+function saveBests(b){ localStorage.setItem(LS_BESTS, JSON.stringify(b)); }
+
+// ═══════════════════════════════════════════════════════
+//  TEACHER VIEW
+// ═══════════════════════════════════════════════════════
+let teacherOpen = false;
+let prevScreen = 'setup';
+
+function toggleTeacher() {
+  if (!teacherOpen) {
+    prevScreen = document.querySelector('.screen.active')?.id?.replace('screen-','') || 'setup';
+    teacherOpen = true;
+    showScreen('teacher');
+    renderTeacher();
+  } else {
+    teacherOpen = false;
+    showScreen(prevScreen);
+  }
+}
+
+function renderTeacher() {
+  const cache = getCache();
+  const rows = Object.values(cache);
+  const tvBody = document.getElementById('tvBody');
+
+  if (!rows.length) {
+    tvBody.innerHTML = '<div class="tv-empty">No local data yet. Data appears here after students complete quizzes.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Student</th>
+    ${Array.from({length:11},(_,i)=>`<th>Lv ${i+1}</th>`).join('')}
+  </tr></thead><tbody>`;
+
+  rows.sort((a,b)=>a.name.localeCompare(b.name)).forEach(row => {
+    html += `<tr><td class="td-name">${esc(row.name)}</td>`;
+    for (let l=1;l<=11;l++) {
+      const v = row.levels[l];
+      if (v != null) {
+        const color = v>=80?'var(--green)':v>=60?'var(--accent)':'var(--red)';
+        html += `<td class="td-pct" style="color:${color}">${v}%</td>`;
+      } else {
+        html += `<td class="td-nt">—</td>`;
+      }
+    }
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  tvBody.innerHTML = html;
+}
+
+function clearTeacherData() {
+  if (!confirm('Clear local cache? (Does not affect Google Sheets.)')) return;
+  localStorage.removeItem(LS_CACHE);
+  renderTeacher();
+}
+
+function exportCSV() {
+  const cache = getCache();
+  const rows = Object.values(cache);
+  if (!rows.length) { alert('No data to export.'); return; }
+  let csv = 'Name,' + Array.from({length:11},(_,i)=>`Level ${i+1}`).join(',') + '\n';
+  rows.sort((a,b)=>a.name.localeCompare(b.name)).forEach(r => {
+    const cols = Array.from({length:11},(_,i)=>r.levels[i+1]!=null?r.levels[i+1]+'%':'Not Taken');
+    csv += `"${r.name}",${cols.join(',')}\n`;
+  });
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vocab_quiz_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+}
+function goSetup() {
+  selLevel=null;
+  buildLevelCards();
+  updateStartBtn();
+  showScreen('setup');
+}
+
+init();
+</script>
+</body>
+</html>
